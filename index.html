@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 手机适配核心 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>密码加密工具（手机版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", 微软雅黑, system-ui, sans-serif;
+        }
+        body {
+            background-color: #f3f4f6;
+            padding: 12px;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        /* 顶部标签按钮 手机横向滚动 */
+        .top-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .top-buttons::-webkit-scrollbar {
+            display: none;
+        }
+        .tab-btn {
+            flex-shrink: 0;
+            min-width: 100px;
+            height: 44px;
+            border: none;
+            background: #e5e7eb;
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 6px;
+            padding: 0 8px;
+        }
+        .tab-btn.active {
+            background: #d1fae5;
+        }
+        .content-card {
+            background: #fff;
+            padding: 16px;
+            border-radius: 8px;
+            min-height: 300px;
+        }
+        .form-row {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        /* 大屏水平布局，手机垂直 */
+        @media (min-width: 480px) {
+            .form-row {
+                flex-direction: row;
+                align-items: center;
+            }
+            label {
+                width: 100px;
+                flex-shrink: 0;
+            }
+        }
+        label {
+            font-size: 15px;
+            color: #222;
+        }
+        input {
+            width: 100%;
+            height: 42px;
+            padding: 0 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        .btn {
+            width: 100%;
+            height: 44px;
+            margin-top: 4px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-row .btn {
+            flex: 1;
+        }
+        .btn-green { background: #d1fae5; }
+        .btn-blue { background: #dbeafe; }
+        .btn-purple { background: #e9d5ff; }
+        .btn-red { background: #fecdd3; }
+        .hidden { display: none; }
+        .tip {
+            color:#666;
+            font-size:13px;
+            margin:6px 0 12px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-buttons">
+        <button class="tab-btn active" data-tab="gen">随机生成密码</button>
+        <button class="tab-btn" data-tab="encrypt">明文加密</button>
+        <button class="tab-btn" data-tab="decrypt">密文解密</button>
+    </div>
+
+    <div class="content-card">
+        <!-- 1. 随机密码生成模块 -->
+        <div id="tab-gen" class="tab-panel">
+            <div class="form-row">
+                <label>密码位数：</label>
+                <input type="number" id="pwd-len" value="16" min="6" max="64">
+            </div>
+            <button class="btn btn-green" onclick="generatePwd()">生成随机密码</button>
+            <div class="tip">包含大小写字母、数字、特殊符号 !@#$%^&*()</div>
+            <div class="form-row">
+                <label>生成结果：</label>
+                <input id="gen-result" readonly>
+            </div>
+            <button class="btn btn-purple" onclick="copyInput('gen-result')">复制密码</button>
+        </div>
+
+        <!-- 2. 明文加密模块（输出可复制加密文本，无本地存储） -->
+        <div id="tab-encrypt" class="tab-panel hidden">
+            <div class="form-row">
+                <label>原始密码：</label>
+                <input id="plain-pwd" placeholder="填入要加密的密码">
+            </div>
+            <div class="form-row">
+                <label>自定义主密钥：</label>
+                <input id="master-key" placeholder="解密必须使用相同密钥">
+            </div>
+            <button class="btn btn-green" onclick="encryptData()">生成加密文本</button>
+            <div class="tip">页面不会保存任何密码/密文，密文请自行复制保存</div>
+            <div class="form-row">
+                <label>加密密文：</label>
+                <input id="enc-result" readonly>
+            </div>
+            <button class="btn btn-purple" onclick="copyInput('enc-result')">复制密文</button>
+        </div>
+
+        <!-- 3. 密文解密模块 -->
+        <div id="tab-decrypt" class="tab-panel hidden">
+            <div class="form-row">
+                <label>加密文本：</label>
+                <input id="cipher-text" placeholder="粘贴加密后的字符串">
+            </div>
+            <div class="form-row">
+                <label>对应主密钥：</label>
+                <input id="dec-master" placeholder="加密时设置的主密钥">
+            </div>
+            <button class="btn btn-blue" onclick="decryptData()">解密查看原始密码</button>
+            <div class="form-row">
+                <label>解密结果：</label>
+                <input id="dec-result" readonly>
+            </div>
+            <button class="btn btn-purple" onclick="copyInput('dec-result')">复制密码</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===================== 标签切换 =====================
+const tabBtns = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.tab-panel');
+tabBtns.forEach(btn => {
+    btn.onclick = () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        panels.forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+    }
+})
+
+// ===================== 工具函数：复制输入框内容 =====================
+function copyInput(id) {
+    const el = document.getElementById(id);
+    const val = el.value.trim();
+    if (!val) return alert("无内容可复制");
+    navigator.clipboard.writeText(val).then(() => alert("复制成功！"))
+}
+
+// ===================== 功能1：随机生成N位高强度密码 =====================
+function generatePwd() {
+    const len = parseInt(document.getElementById('pwd-len').value);
+    if (isNaN(len) || len <6 || len>64) return alert("位数范围6~64");
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
+    let res = "";
+    for(let i=0;i<len;i++){
+        const r = Math.floor(Math.random() * chars.length);
+        res += chars[r];
+    }
+    document.getElementById('gen-result').value = res;
+}
+
+// ===================== 加密核心 PBKDF2+AES-GCM（对齐原Python逻辑） =====================
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const ITER = 500000;
+
+async function getKey(masterPwd, salt) {
+    const rawKey = await crypto.subtle.importKey(
+        "raw", encoder.encode(masterPwd),
+        { name: "PBKDF2" }, false, ["deriveKey"]
+    )
+    return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: salt, iterations: ITER, hash: "SHA-256" },
+        rawKey,
+        { name: "AES-GCM", length: 256 },
+        true, ["encrypt", "decrypt"]
+    )
+}
+
+// Base64 URLSafe 转换（和Fernet一致）
+function bufToB64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)))
+        .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+function b64ToBuf(b64) {
+    b64 = b64.replaceAll("-", "+").replaceAll("_", "/");
+    while(b64.length %4) b64 += "=";
+    const str = atob(b64);
+    const arr = new Uint8Array(str.length);
+    for(let i=0;i<str.length;i++) arr[i] = str.charCodeAt(i);
+    return arr.buffer;
+}
+
+// 加密输出可复制字符串
+async function encryptData() {
+    const plain = document.getElementById('plain-pwd').value.trim();
+    const master = document.getElementById('master-key').value.trim();
+    if(!plain || !master) return alert("密码和主密钥不能为空");
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const aesKey = await getKey(master, salt);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv },
+        aesKey, encoder.encode(plain)
+    )
+    const full = new Uint8Array(16 +12 + encBuf.byteLength);
+    full.set(salt, 0);
+    full.set(iv, 16);
+    full.set(new Uint8Array(encBuf), 28);
+    const b64 = bufToB64(full.buffer);
+    document.getElementById('enc-result').value = b64;
+}
+
+// 解密
+async function decryptData() {
+    const cipherB64 = document.getElementById('cipher-text').value.trim();
+    const master = document.getElementById('dec-master').value.trim();
+    if(!cipherB64 || !master) return alert("密文和主密钥不能为空");
+    try {
+        const buf = b64ToBuf(cipherB64);
+        const arr = new Uint8Array(buf);
+        const salt = arr.slice(0,16);
+        const iv = arr.slice(16,28);
+        const cipher = arr.slice(28);
+        const aesKey = await getKey(master, salt);
+        const decBuf = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: iv },
+            aesKey, cipher
+        )
+        const plain = decoder.decode(decBuf);
+        document.getElementById('dec-result').value = plain;
+    } catch(e) {
+        document.getElementById('dec-result').value = "解密失败：密钥错误或密文损坏";
+    }
+}
+</script>
+</body>
+</html>
