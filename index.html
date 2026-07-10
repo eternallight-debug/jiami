@@ -139,12 +139,12 @@
         <!-- 2. 明文加密模块（输出可复制加密文本，无本地存储） -->
         <div id="tab-encrypt" class="tab-panel hidden">
             <div class="form-row">
-                <label>原始密码：</label>
-                <input id="plain-pwd" placeholder="填入要加密的密码">
+                <label>被加密的内容</label>
+                <input id="plain-pwd" placeholder="请填入需要被加密的内容">
             </div>
             <div class="form-row">
-                <label>自定义主密钥：</label>
-                <input id="master-key" placeholder="解密必须使用相同密钥">
+                <label>加密密码</label>
+                <input id="master-key" placeholder="请设置并保存一个密码">
             </div>
             <button class="btn btn-green" onclick="encryptData()">生成加密文本</button>
             <div class="tip">页面不会保存任何密码/密文，密文请自行复制保存</div>
@@ -162,8 +162,8 @@
                 <input id="cipher-text" placeholder="粘贴加密后的字符串">
             </div>
             <div class="form-row">
-                <label>对应主密钥：</label>
-                <input id="dec-master" placeholder="加密时设置的主密钥">
+                <label>对应的加密密码：</label>
+                <input id="dec-master" placeholder="请填入密码">
             </div>
             <button class="btn btn-blue" onclick="decryptData()">解密查看原始密码</button>
             <div class="form-row">
